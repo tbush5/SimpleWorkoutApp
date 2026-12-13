@@ -20,7 +20,7 @@ export default function TabLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name='home' size={size} color={color} />
+            <Ionicons name='home' size={size} color={typeof color === 'number' ? colors.textSecondary : color ?? colors.textSecondary} />
           ),
         }}
       />
@@ -29,7 +29,7 @@ export default function TabLayout() {
         options={{
           title: 'Workout',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name='add-circle' size={size} color={color} />
+            <Ionicons name='add-circle' size={size} color={typeof color === 'number' ? colors.textSecondary : color ?? colors.textSecondary} />
           ),
         }}
       />
@@ -38,7 +38,7 @@ export default function TabLayout() {
         options={{
           title: 'Settings',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name='settings' size={size} color={color} />
+            <Ionicons name='settings' size={size} color={typeof color === 'number' ? colors.textSecondary : color ?? colors.textSecondary} />
           ),
         }}
       />
