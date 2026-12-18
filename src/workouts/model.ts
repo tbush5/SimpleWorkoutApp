@@ -143,11 +143,10 @@ export function describeExercise(item: Exercise) {
       .join(' · ');
   }
   const lines: string[] = [];
-  const count = Math.max(item.setWeights?.length ?? 0, item.setReps?.length ?? 0);
-  // Older workouts may have per-set weights with one shared rep count.
+  const count = item.setReps?.length ?? 0;
   for (let j = 0; j < (count || 1); j++) {
-    const reps = item.setReps?.[j] ?? item.reps;
-    const weight = item.setWeights?.[j] ?? item.weight;
+    const reps = count ? item.setReps?.[j] : item.reps;
+    const weight = count ? item.setWeights?.[j] : item.weight;
     const prefix = count
       ? 'Set ' + (j + 1)
       : item.sets

@@ -66,14 +66,9 @@ test('split sets preserve body weight, separate reps, and removed technique inde
   assert.match(describeExercise(saved), /Super Set · Curl · 7 reps · Body Weight/);
 });
 
-test('old records survive adding and reloading reordered exercises', () => {
-  const old = {
-    id: 'old',
-    name: 'Push',
-    completed: { day: ['0-0'] },
-    exercises: [{ name: 'Press', sets: '2', reps: '6' }],
-  };
-  let data = JSON.stringify([old]);
+test('test fixtures load in order and new workouts retain exercise order', () => {
+  const examples = require('./fixtures/workout-examples.json');
+  let data = JSON.stringify(examples);
   const storage = {
     readWorkouts: () => data,
     writeWorkouts: (value) => {
@@ -82,13 +77,14 @@ test('old records survive adding and reloading reordered exercises', () => {
   };
   const rows = moveExercise([press, { ...press, name: 'Fly', draftId: 2 }], 1, 0);
   repository(storage).addWorkout(' Upper ', rows.map(savedExercise));
-  const [latest, original] = repository(storage).loadWorkouts();
+  const [latest, ...original] = repository(storage).loadWorkouts();
   assert.equal(latest.name, 'Upper');
   assert.deepEqual(
     latest.exercises.map((item) => item.name),
     ['Fly', 'Press'],
   );
-  assert.deepEqual(original, old);
+  assert.deepEqual(original, examples);
+  assert.deepEqual(original.map(row => row.name), ['Chest', 'Back', 'Legs', 'Cardio']);
 });
 
 test('invalid JSON or an unknown format is never silently overwritten', () => {
@@ -108,6 +104,7 @@ test('web storage round trips and reports quota failures', () => {
   };
   const storage = load('storage/workouts.web', {}, { localStorage });
   const repo = repository(storage);
+  assert.deepEqual(repo.loadWorkouts(), []);
   repo.addWorkout('Day 1', [savedExercise(press)]);
   localStorage.setItem = () => {
     throw Error('Quota');
@@ -144,6 +141,7 @@ test('interrupted native replacement recovers the previous file and permits retr
     'expo-file-system': { File, Paths: { document: 'test' } },
   });
   const repo = repository(storage);
+  assert.deepEqual(repo.loadWorkouts(), []);
   const exercises = [savedExercise(press)];
   repo.addWorkout('First', exercises);
   repo.addWorkout('Second', exercises);

@@ -10,8 +10,8 @@ Each installation or browser origin has its own library. Clearing app or browser
 2. `src/workouts/model.ts` validates exercises and converts the draft into saved records. It preserves the
    exercise order and excludes drag identifiers, collapsed states, hidden values and inactive exercise modes.
 3. `src/storage/workoutRepository.ts` reads the latest library, checks its structure, gives the new workout
-   an ID, and writes the entire updated array as JSON, newest workout first. Existing records keep their
-   original fields, including any older completion history.
+   an ID, and writes the entire updated array as JSON, newest workout first. A fresh installation starts
+   empty. The example workouts in `tests/fixtures` are only test data.
 4. The editor closes only after the write succeeds. A save error leaves the draft open for retry.
    Invalid library data stops a save so it cannot silently replace existing records with an empty list.
 

@@ -1,0 +1,60 @@
+[
+  {
+    "id": "example-chest",
+    "name": "Chest",
+    "exercises": [
+      { "name": "Bench Press", "sets": "3", "reps": "8" },
+      {
+        "name": "Incline Dumbbell Press", "sets": "3", "reps": "10", "weight": "35",
+        "supersetName": "Dumbbell Fly", "superset": ["15"], "supersetReps": ["12"]
+      },
+      {
+        "name": "Cable Fly", "sets": "3", "reps": "12", "weight": "25",
+        "dropSet": ["15"], "dropSetReps": ["8"]
+      },
+      { "name": "Push-ups", "sets": "2", "reps": "10", "weight": "BW" }
+    ]
+  },
+  {
+    "id": "example-back",
+    "name": "Back",
+    "exercises": [
+      { "name": "Pull-ups", "sets": "3", "reps": "6", "weight": "BW" },
+      {
+        "name": "Seated Cable Row", "sets": "3", "reps": "10", "weight": "80",
+        "supersetName": "Hammer Curl", "superset": ["20"], "supersetReps": ["10"]
+      },
+      {
+        "name": "Lat Pulldown", "sets": "3", "reps": "",
+        "setReps": ["12", "10", "8"], "setWeights": ["70", "80", "90"],
+        "dropSet": [null, null, "60"], "dropSetReps": [null, null, "10"]
+      },
+      { "name": "Face Pull", "sets": "3", "reps": "12" }
+    ]
+  },
+  {
+    "id": "example-legs",
+    "name": "Legs",
+    "exercises": [
+      { "name": "Squat", "sets": "3", "reps": "8" },
+      { "name": "Romanian Deadlift", "sets": "3", "reps": "10" },
+      {
+        "name": "Leg Press", "sets": "3", "reps": "",
+        "setReps": ["12", "10", "8"], "setWeights": ["140", "160", "180"],
+        "dropSet": [null, null, "120"], "dropSetReps": [null, null, "10"],
+        "supersetName": "Reverse Lunge", "superset": ["BW", "BW", "BW"],
+        "supersetReps": ["12", "10", "8"]
+      },
+      { "name": "Standing Calf Raise", "sets": "3", "reps": "15" }
+    ]
+  },
+  {
+    "id": "example-cardio",
+    "name": "Cardio",
+    "exercises": [
+      { "name": "Warm-up Walk", "mode": "cardio", "minutes": "5", "sets": "", "reps": "" },
+      { "name": "Treadmill Run", "mode": "cardio", "minutes": "20", "sets": "", "reps": "" },
+      { "name": "Cool-down Walk", "mode": "cardio", "minutes": "5", "sets": "", "reps": "" }
+    ]
+  }
+]
