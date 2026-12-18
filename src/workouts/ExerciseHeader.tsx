@@ -62,7 +62,7 @@ export function ExerciseHeader({ row, index: i, total, order, move, update }: Pr
           numberOfLines={1}
           adjustsFontSizeToFit
         >
-          {row.collapsed && row.name.trim() ? row.name.trim() : `Exercise ${i + 1}`}
+          {row.name.trim() || 'Exercise'}
         </Text>
       </Pressable>
       <Pressable
