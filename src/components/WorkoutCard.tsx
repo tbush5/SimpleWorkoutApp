@@ -1,3 +1,4 @@
+import { colors } from '@/styles/global';
 import { StyleSheet, Text, View } from 'react-native';
 
 export default function WorkoutCard() {
@@ -10,12 +11,13 @@ export default function WorkoutCard() {
 
 const styles = StyleSheet.create({
   workout: {
-    backgroundColor: '#16213e',
+    backgroundColor: colors.surface,
+    borderLeftColor: colors.primary,
     width: '100%',
     borderRadius: 12,
     borderLeftWidth: 4,
     padding: 16,
-    color: '#ffffff',
+    color: colors.text,
     fontSize: 24,
   },
 });
