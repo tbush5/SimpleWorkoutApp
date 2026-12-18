@@ -20,11 +20,21 @@ function load(source, imports = {}, globals = {}) {
   return exports;
 }
 
-const { emptyExercise, validExercise, savedExercise, toggleSplit, describeExercise } =
+const { emptyExercise, validExercise, savedExercise, toggleSplit, describeExercise, hasExerciseData } =
   load('workouts/model');
 const { moveExercise } = load('components/useExerciseOrder', { react: {}, 'react-native': {} });
 const repository = (storage) => load('storage/workoutRepository', { './workouts': storage });
 const press = { ...emptyExercise(1), name: 'Press' };
+
+test('discard checks ignore blank cards but protect partial and hidden entries', () => {
+  const blank = { ...emptyExercise(1), name: '  ', collapsed: true, mode: 'cardio' };
+  assert.equal(hasExerciseData(blank), false);
+  assert.equal(hasExerciseData({ ...blank, extras: { dropSet: { weights: [''], reps: [''] } } }), false);
+  for (const data of [
+    { name: 'Press' }, { sets: '2' }, { reps: '8' }, { weight: 'BW:' }, { minutes: '5' },
+    { setWeights: ['', '30'] }, { extras: { superset: { enabled: false, weights: [], reps: ['6'] } } },
+  ]) assert(hasExerciseData({ ...blank, ...data }));
+});
 
 test('only names are mandatory and a name-only exercise has no fabricated details', () => {
   assert(!validExercise(emptyExercise(0)));

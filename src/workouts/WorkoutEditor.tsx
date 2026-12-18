@@ -17,17 +17,18 @@ import {
   View,
 } from 'react-native';
 import { moveExercise, useExerciseOrder } from '@/components/useExerciseOrder';
-import { Exercise, ExerciseDraft, savedExercise, emptyExercise, validExercise } from './model';
-function RemoveExercise({ name, onRemove }: { name: string; onRemove: () => void }) {
+import { Exercise, ExerciseDraft, savedExercise, emptyExercise, validExercise, hasExerciseData } from './model';
+
+function RemoveExercise({ name, hasData, onRemove }: { name: string; hasData: boolean; onRemove: () => void }) {
   const [confirming, setConfirming] = useState(false);
-  if (!confirming) {
+  if (!confirming || !hasData) {
     return (
       <Pressable
         accessibilityRole='button'
         accessibilityLabel={`Remove ${name}`}
         style={[styles.chip, styles.deleteExercise]}
         hitSlop={5}
-        onPress={() => setConfirming(true)}
+        onPress={hasData ? () => setConfirming(true) : onRemove}
       >
         <Text style={[styles.dark, { fontSize: 14 }]}>Remove Exercise</Text>
       </Pressable>
@@ -66,10 +67,16 @@ export function WorkoutEditor({
 }) {
   const [name, setName] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [rows, setRows] = useState<ExerciseDraft[]>([emptyExercise(0)]);
+  const hasData = !!name.trim() || rows.some(hasExerciseData);
   const focused = useIsFocused();
   useEffect(() => {
     if (!focused) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!hasData) {
+        cancel();
+        return true;
+      }
       Alert.alert('Discard workout?', 'Unsaved changes will be lost.', [
         { text: 'Keep Editing', style: 'cancel' },
         { text: 'Discard', style: 'destructive', onPress: cancel },
@@ -77,9 +84,8 @@ export function WorkoutEditor({
       return true;
     });
     return () => back.remove();
-  }, [focused, cancel]);
+  }, [focused, cancel, hasData]);
   const nextId = useRef(1);
-  const [rows, setRows] = useState<ExerciseDraft[]>([emptyExercise(0)]);
   const move = (from: number, to: number) => setRows((current) => moveExercise(current, from, to));
   const order = useExerciseOrder(
     rows.map((row) => row.draftId),
@@ -96,7 +102,7 @@ export function WorkoutEditor({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <TextInput
-        style={[styles.input, { minHeight: 56, marginTop: 26 }]}
+        style={[styles.input, styles.editorOutline, { minHeight: 56, marginTop: 26 }]}
         accessibilityLabel='Workout Name'
         value={name}
         onChangeText={setName}
@@ -132,6 +138,7 @@ export function WorkoutEditor({
               }}
               style={[
                 styles.card,
+                styles.editorOutline,
                 row.collapsed ? { paddingVertical: 10 } : { paddingTop: 10 },
                 order.cardStyle(i),
               ]}
@@ -157,6 +164,7 @@ export function WorkoutEditor({
                   <ExerciseFields row={row} index={i} onUpdate={updateRow} />
                   {rows.length > 1 && (
                     <RemoveExercise
+                      hasData={hasExerciseData(row)}
                       name={row.name.trim() || `Exercise ${i + 1}`}
                       onRemove={() =>
                         setRows((current) => current.filter((item) => item.draftId !== row.draftId))
@@ -184,7 +192,7 @@ export function WorkoutEditor({
         >
           <Text style={styles.dark}>Save workout</Text>
         </Pressable>
-        {confirmCancel ? (
+        {confirmCancel && hasData ? (
           <View style={styles.row}>
             <Pressable
               accessibilityRole='button'
@@ -208,7 +216,7 @@ export function WorkoutEditor({
         ) : (
           <Pressable
             accessibilityRole='button'
-            onPress={() => setConfirmCancel(true)}
+            onPress={hasData ? () => setConfirmCancel(true) : cancel}
             style={styles.chip}
           >
             <Text style={styles.label}>Cancel</Text>

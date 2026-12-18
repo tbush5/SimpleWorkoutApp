@@ -38,6 +38,20 @@ export type Routine = {
   exercises: Exercise[];
 };
 
+// Protect entered values even when a field is hidden by a mode change.
+export function hasExerciseData(row: ExerciseDraft) {
+  const filled = (value?: string) => !!value?.trim();
+  return (
+    [row.name, row.sets, row.reps, row.weight, row.minutes, row.miles, row.supersetName].some(filled) ||
+    row.setReps?.some(filled) ||
+    row.setWeights?.some(filled) ||
+    techniques.some(({ key }) => {
+      const extra = row.extras?.[key];
+      return extra?.weights.some(filled) || extra?.reps.some(filled);
+    })
+  );
+}
+
 export function validExercise(row: ExerciseDraft) {
   if (!row.name.trim()) return false;
   if (row.mode === 'cardio') {

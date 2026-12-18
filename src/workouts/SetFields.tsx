@@ -83,7 +83,7 @@ export function SetFields({ row, index: i, setIndex: j, split, update }: Props) 
         onPress={() => update({ collapsedSets: { ...row.collapsedSets, [j]: !closed } })}
       >
         <Text style={[styles.label, styles.fill, { fontSize: 18 }]}>Set {j + 1}</Text>
-        {closed && <Text style={globalStyles.empty}>{reps ? reps + ' reps' : 'Reps'}</Text>}
+        {closed && <Text style={globalStyles.empty}>{reps ? reps + ' Reps' : 'Reps'}</Text>}
         {closed && !!value && (
           <Text style={globalStyles.empty}>
             {savedWeight(value) === 'BW' ? 'Body Weight' : `${value} lb`}

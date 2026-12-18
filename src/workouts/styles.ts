@@ -9,7 +9,8 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     touchAction: 'none',
   },
-  compactButton: { width: 36, height: 36, borderRadius: 8, borderWidth: 1, borderColor: colors.primary },
+  compactButton: { borderWidth: 1, borderColor: colors.divider },
+  editorOutline: { borderWidth: 1, borderColor: colors.primary },
   headerButton: {
     width: 36,
     height: 36,
