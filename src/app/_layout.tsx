@@ -16,20 +16,20 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
+        name='workout'
+        options={{
+          title: 'Workout',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name='barbell' size={size} color={typeof color === 'number' ? colors.textSecondary : color ?? colors.textSecondary} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name='home'
         options={{
           title: 'Home',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name='home' size={size} color={typeof color === 'number' ? colors.textSecondary : color ?? colors.textSecondary} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name='workout'
-        options={{
-          title: 'Workout',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name='add-circle' size={size} color={typeof color === 'number' ? colors.textSecondary : color ?? colors.textSecondary} />
           ),
         }}
       />
