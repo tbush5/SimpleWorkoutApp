@@ -1,17 +1,18 @@
 import { colors, globalStyles } from '@/styles/global';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { WorkoutEditor } from '@/workouts/WorkoutEditor';
 import { styles } from '@/workouts/styles';
-import { describeExercise, type Routine } from '@/workouts/model';
-import { loadWorkouts, addWorkout } from '@/storage/workoutRepository';
+import type { Routine } from '@/workouts/model';
+import { PlanCard } from '@/workouts/PlanCard';
+import { loadWorkouts, saveWorkout } from '@/storage/workoutRepository';
 
 export default function Workout() {
   const [routines, setRoutines] = useState<Routine[] | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState('');
-  const [creating, setCreating] = useState(false);
+  const [editor, setEditor] = useState<{ plan?: Routine } | null>(null);
 
   useEffect(() => {
     try {
@@ -21,21 +22,22 @@ export default function Workout() {
     }
   }, []);
 
-  if (creating && routines) {
+  if (editor && routines) {
     return (
       <WorkoutEditor
+        plan={editor.plan}
         error={error}
         cancel={() => {
           setError('');
-          setCreating(false);
+          setEditor(null);
         }}
-        submit={(name, exercises) => {
+        submit={(name, exercises, icon) => {
           try {
-            const next = addWorkout(name, exercises);
+            const next = saveWorkout(name, exercises, editor.plan?.id, icon);
             setRoutines(next);
             setOpen('');
             setError('');
-            setCreating(false);
+            setEditor(null);
           } catch {
             setError(
               'Could not save this workout. Your entries are still here. Check device storage and try again.',
@@ -47,8 +49,11 @@ export default function Workout() {
   }
 
   return (
-    <View style={globalStyles.container}>
-      <Text style={globalStyles.title}>Workout</Text>
+    <View style={[globalStyles.container, page.container]}>
+      <Text accessibilityRole="header" style={page.title}>
+        Workouts
+      </Text>
+      <View style={page.divider} />
       {!!error && <Text style={styles.error}>{error}</Text>}
       {routines?.length === 0 && (
         <View style={styles.empty}>
@@ -57,34 +62,12 @@ export default function Workout() {
           <Text style={globalStyles.empty}>Tap + to create your first workout.</Text>
         </View>
       )}
-      <ScrollView contentContainerStyle={styles.list}>
-        {routines?.map((routine) => {
-          const expanded = open === routine.id;
-          return (
-            <View key={routine.id} style={styles.card}>
-              <Pressable
-                style={styles.row}
-                accessibilityRole='button'
-                accessibilityState={{ expanded }}
-                onPress={() => setOpen(expanded ? '' : routine.id)}
-              >
-                <Text style={[styles.heading, styles.fill]}>{routine.name}</Text>
-                <Ionicons
-                  name={expanded ? 'chevron-up' : 'chevron-down'}
-                  color={colors.textSecondary}
-                  size={22}
-                />
-              </Pressable>
-              {expanded &&
-                routine.exercises.map((ex, i) => (
-                  <View key={i} style={styles.exercise}>
-                    <Text style={styles.label}>{ex.name}</Text>
-                    <Text style={globalStyles.empty}>{describeExercise(ex)}</Text>
-                  </View>
-                ))}
-            </View>
-          );
-        })}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.list}>
+        {routines?.map(plan => (
+          <PlanCard key={plan.id} plan={plan} expanded={open === plan.id}
+            onToggle={() => setOpen(open === plan.id ? '' : plan.id)}
+            onEdit={() => setEditor({ plan })} />
+        ))}
       </ScrollView>
       {routines && (
         <Pressable
@@ -92,7 +75,7 @@ export default function Workout() {
           accessibilityLabel='Create workout'
           onPress={() => {
             setError('');
-            setCreating(true);
+            setEditor({});
           }}
           style={styles.fab}
         >
@@ -102,3 +85,9 @@ export default function Workout() {
     </View>
   );
 }
+
+const page = StyleSheet.create({
+  divider: { height: 1, backgroundColor: colors.divider, marginTop: 16 },
+  container: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 16 },
+  title: { color: colors.text, fontSize: 34, letterSpacing: -1, fontWeight: '700' },
+});

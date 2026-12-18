@@ -36,6 +36,7 @@ export type Routine = {
   id: string;
   name: string;
   exercises: Exercise[];
+  icon?: WorkoutIcon;
 };
 
 // Protect entered values even when a field is hidden by a mode change.
@@ -68,6 +69,30 @@ export function validExercise(row: ExerciseDraft) {
 
 export function emptyExercise(draftId: number): ExerciseDraft {
   return { draftId, name: '', sets: '', reps: '' };
+}
+
+export function editExercise(item: Exercise, draftId: number): ExerciseDraft {
+  const extras: ExerciseDraft['extras'] = {};
+  for (const { key } of techniques) {
+    const weights = item[key];
+    if (!weights) continue;
+    const hidden: Record<number, boolean> = {};
+    weights.forEach((weight, index) => {
+      if (weight === null) hidden[index] = true;
+    });
+    extras[key] = {
+      enabled: true,
+      hidden,
+      weights: weights.map(weight => weight ?? ''),
+      reps: weights.map((_, index) => item[`${key}Reps`]?.[index] ?? ''),
+    };
+  }
+  return {
+    draftId, name: item.name, mode: item.mode, minutes: item.minutes, miles: item.miles,
+    sets: item.sets, reps: item.setReps?.[0] ?? item.reps, weight: item.setWeights?.[0] ?? item.weight,
+    split: !!item.setReps?.length, setReps: item.setReps?.slice(), setWeights: item.setWeights?.slice(),
+    supersetName: item.supersetName, extras,
+  };
 }
 
 // Keep the previous numeric value in the draft even when a card is collapsed.
@@ -177,3 +202,4 @@ export function describeExercise(item: Exercise) {
   }
   return lines.join('\n');
 }
+import type { WorkoutIcon } from './WorkoutIconPicker';

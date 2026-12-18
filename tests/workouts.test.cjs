@@ -26,6 +26,49 @@ const { moveExercise } = load('components/useExerciseOrder', { react: {}, 'react
 const repository = (storage) => load('storage/workoutRepository', { './workouts': storage });
 const press = { ...emptyExercise(1), name: 'Press' };
 
+test('calendar supports multiple exercises and weekly repeats', () => {
+  const { addScheduledExercise, exercisesOnDate, dateKey, weekCells, parseExerciseSchedule } = load('home/exerciseSchedule');
+  const monday = new Date(2026, 11, 21, 12);
+  const nextMonday = new Date(2026, 11, 28, 12);
+  let entries = addScheduledExercise([], monday, 'Bench Press', true);
+  entries = addScheduledExercise(entries, monday, 'Push-ups', false);
+  assert.equal(exercisesOnDate(entries, monday).length, 2);
+  assert.deepEqual(exercisesOnDate(entries, nextMonday).map(x => x.name), ['Bench Press']);
+  assert.equal(exercisesOnDate(entries, new Date(2026, 11, 22)).length, 0);
+  assert.deepEqual(parseExerciseSchedule(JSON.stringify(entries)), entries);
+  assert.equal(weekCells(monday)[0].getDay(), 0);
+  assert.equal(dateKey(monday), '2026-12-21');
+});
+
+test('custom intervals repeat on calendar days across month boundaries', () => {
+  const { addScheduledExercise, exercisesOnDate, isRepeatDate, parseExerciseSchedule } = load('home/exerciseSchedule');
+  const start = new Date(2026, 11, 30, 12);
+  const entries = addScheduledExercise([], start, 'Leg Day', false, 'legs', 3);
+  assert.equal(exercisesOnDate(entries, new Date(2026, 11, 29, 12)).length, 0);
+  assert.equal(exercisesOnDate(entries, start).length, 1);
+  assert.equal(exercisesOnDate(entries, new Date(2027, 0, 2, 12)).length, 1);
+  assert.equal(exercisesOnDate(entries, new Date(2027, 0, 3, 12)).length, 0);
+  assert.equal(isRepeatDate('2026-03-07', '2026-03-10', 3), true);
+  assert.equal(parseExerciseSchedule(JSON.stringify(entries))[0].workoutId, 'legs');
+});
+test('editing updates one plan in place and preserves exercise details', () => {
+  const { editExercise } = load('workouts/model');
+  const examples = require('./fixtures/workout-examples.json');
+  let data = JSON.stringify(examples);
+  const repo = repository({ readWorkouts: () => data, writeWorkouts: value => { data = value; } });
+  for (const plan of examples) {
+    const drafts = plan.exercises.map(editExercise);
+    assert(drafts.every(validExercise));
+    const exercises = drafts.map(savedExercise);
+    assert.deepEqual(exercises.map(describeExercise), plan.exercises.map(describeExercise));
+    repo.saveWorkout(plan.name + ' updated', exercises, plan.id);
+  }
+  const saved = repo.loadWorkouts();
+  assert.deepEqual(saved.map(item => item.id), examples.map(item => item.id));
+  assert.deepEqual(saved.map(item => item.name), examples.map(item => item.name + ' updated'));
+  assert.throws(() => repo.saveWorkout('Missing', [press], 'missing'), /no longer exists/);
+});
+
 test('discard checks ignore blank cards but protect partial and hidden entries', () => {
   const blank = { ...emptyExercise(1), name: '  ', collapsed: true, mode: 'cardio' };
   assert.equal(hasExerciseData(blank), false);
@@ -40,7 +83,7 @@ test('only names are mandatory and a name-only exercise has no fabricated detail
   assert(!validExercise(emptyExercise(0)));
   assert(validExercise(press));
   assert.equal(describeExercise(savedExercise(press)), '');
-  assert.throws(() => repository({}).addWorkout(' ', [press]), /names/);
+  assert.throws(() => repository({}).saveWorkout(' ', [press]), /names/);
 });
 
 test('cardio omits hidden strength data and draft state', () => {
@@ -86,7 +129,7 @@ test('test fixtures load in order and new workouts retain exercise order', () =>
     },
   };
   const rows = moveExercise([press, { ...press, name: 'Fly', draftId: 2 }], 1, 0);
-  repository(storage).addWorkout(' Upper ', rows.map(savedExercise));
+  repository(storage).saveWorkout(' Upper ', rows.map(savedExercise));
   const [latest, ...original] = repository(storage).loadWorkouts();
   assert.equal(latest.name, 'Upper');
   assert.deepEqual(
@@ -101,7 +144,7 @@ test('invalid JSON or an unknown format is never silently overwritten', () => {
   for (const invalid of ['{', '{}', '[{"id":"1","name":"test","exercises":[null]}]']) {
     let writes = 0;
     const repo = repository({ readWorkouts: () => invalid, writeWorkouts: () => writes++ });
-    assert.throws(() => repo.addWorkout('Test', [savedExercise(press)]));
+    assert.throws(() => repo.saveWorkout('Test', [savedExercise(press)]));
     assert.equal(writes, 0);
   }
 });
@@ -115,11 +158,11 @@ test('web storage round trips and reports quota failures', () => {
   const storage = load('storage/workouts.web', {}, { localStorage });
   const repo = repository(storage);
   assert.deepEqual(repo.loadWorkouts(), []);
-  repo.addWorkout('Day 1', [savedExercise(press)]);
+  repo.saveWorkout('Day 1', [savedExercise(press)]);
   localStorage.setItem = () => {
     throw Error('Quota');
   };
-  assert.throws(() => repo.addWorkout('Day 2', [savedExercise(press)]), /Quota/);
+  assert.throws(() => repo.saveWorkout('Day 2', [savedExercise(press)]), /Quota/);
   assert.equal(repo.loadWorkouts()[0].name, 'Day 1');
 });
 
@@ -153,16 +196,16 @@ test('interrupted native replacement recovers the previous file and permits retr
   const repo = repository(storage);
   assert.deepEqual(repo.loadWorkouts(), []);
   const exercises = [savedExercise(press)];
-  repo.addWorkout('First', exercises);
-  repo.addWorkout('Second', exercises);
+  repo.saveWorkout('First', exercises);
+  repo.saveWorkout('Second', exercises);
   fail = true;
-  assert.throws(() => repo.addWorkout('Third', exercises), /Interrupted/);
+  assert.throws(() => repo.saveWorkout('Third', exercises), /Interrupted/);
   assert.deepEqual(
     repo.loadWorkouts().map((r) => r.name),
     ['Second', 'First'],
   );
   fail = false;
-  repo.addWorkout('Third', exercises);
+  repo.saveWorkout('Third', exercises);
   assert.deepEqual(
     repo.loadWorkouts().map((r) => r.name),
     ['Third', 'Second', 'First'],

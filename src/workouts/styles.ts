@@ -82,6 +82,7 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
   fab: {
+    boxShadow: '0px 4px 12px rgba(101, 239, 186, 0.22)',
     position: 'absolute',
     bottom: 22,
     right: 22,
@@ -91,6 +92,5 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 5,
   },
 });

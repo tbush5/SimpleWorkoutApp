@@ -17,7 +17,7 @@ import {
   View,
 } from 'react-native';
 import { moveExercise, useExerciseOrder } from '@/components/useExerciseOrder';
-import { Exercise, ExerciseDraft, savedExercise, emptyExercise, validExercise, hasExerciseData } from './model';
+import { Exercise, ExerciseDraft, Routine, editExercise, savedExercise, emptyExercise, validExercise, hasExerciseData } from './model';
 
 function RemoveExercise({ name, hasData, onRemove }: { name: string; hasData: boolean; onRemove: () => void }) {
   const [confirming, setConfirming] = useState(false);
@@ -57,17 +57,22 @@ function RemoveExercise({ name, hasData, onRemove }: { name: string; hasData: bo
 }
 
 export function WorkoutEditor({
+  plan,
   cancel,
   submit,
   error,
 }: {
+  plan?: Routine;
   cancel: () => void;
-  submit: (name: string, exercises: Exercise[]) => void;
+  submit: (name: string, exercises: Exercise[], icon: WorkoutIcon) => void;
   error: string;
 }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(plan?.name ?? '');
+  const [icon, setIcon] = useState<WorkoutIcon>(plan?.icon ?? 'dumbbell');
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [rows, setRows] = useState<ExerciseDraft[]>([emptyExercise(0)]);
+  const [rows, setRows] = useState<ExerciseDraft[]>(() =>
+    plan?.exercises.length ? plan.exercises.map(editExercise) : [emptyExercise(0)]
+  );
   const hasData = !!name.trim() || rows.some(hasExerciseData);
   const focused = useIsFocused();
   useEffect(() => {
@@ -85,7 +90,7 @@ export function WorkoutEditor({
     });
     return () => back.remove();
   }, [focused, cancel, hasData]);
-  const nextId = useRef(1);
+  const nextId = useRef(rows.length);
   const move = (from: number, to: number) => setRows((current) => moveExercise(current, from, to));
   const order = useExerciseOrder(
     rows.map((row) => row.draftId),
@@ -101,8 +106,9 @@ export function WorkoutEditor({
       style={globalStyles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <View style={[styles.row, { marginTop: 26, alignItems: 'flex-end' }]}>
       <TextInput
-        style={[styles.input, styles.editorOutline, { minHeight: 56, marginTop: 26 }]}
+        style={[styles.input, styles.editorOutline, styles.fill, { minHeight: 56, marginTop: 0 }]}
         accessibilityLabel='Workout Name'
         value={name}
         onChangeText={setName}
@@ -110,6 +116,8 @@ export function WorkoutEditor({
         placeholderTextColor={colors.textSecondary}
         maxLength={80}
       />
+      <WorkoutIconPicker value={icon} onChange={setIcon} />
+      </View>
       <View style={{ height: 1, backgroundColor: colors.divider, marginTop: 14 }} />
       <ScrollView
         ref={order.scroll}
@@ -138,7 +146,7 @@ export function WorkoutEditor({
               }}
               style={[
                 styles.card,
-                styles.editorOutline,
+                { borderWidth: 1, borderColor: colors.divider },
                 row.collapsed ? { paddingVertical: 10 } : { paddingTop: 10 },
                 order.cardStyle(i),
               ]}
@@ -188,9 +196,9 @@ export function WorkoutEditor({
           accessibilityRole='button'
           disabled={!valid}
           style={[styles.chip, styles.selected, !valid && styles.disabled]}
-          onPress={() => submit(name.trim(), rows.map(savedExercise))}
+          onPress={() => submit(name.trim(), rows.map(savedExercise), icon)}
         >
-          <Text style={styles.dark}>Save workout</Text>
+          <Text style={styles.dark}>{plan ? 'Save changes' : 'Save workout'}</Text>
         </Pressable>
         {confirmCancel && hasData ? (
           <View style={styles.row}>
@@ -226,3 +234,4 @@ export function WorkoutEditor({
     </KeyboardAvoidingView>
   );
 }
+import { WorkoutIconPicker, type WorkoutIcon } from './WorkoutIconPicker';

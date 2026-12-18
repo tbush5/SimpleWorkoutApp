@@ -1,4 +1,5 @@
 import type { Exercise, Routine } from '../workouts/model';
+import type { WorkoutIcon } from '../workouts/WorkoutIconPicker';
 import { readWorkouts, writeWorkouts } from './workouts';
 
 function isExercise(value: unknown): value is Exercise {
@@ -36,15 +37,22 @@ export function loadWorkouts(): Routine[] {
   return data;
 }
 
-export function addWorkout(name: string, exercises: Exercise[]): Routine[] {
+export function saveWorkout(name: string, exercises: Exercise[], planId?: string, icon?: WorkoutIcon): Routine[] {
   if (!name.trim() || !exercises.length || exercises.some((item) => !item.name.trim())) {
     throw new Error('A workout and its exercises need names');
   }
-  // Re-read before appending so a stale editor cannot replace newer saves.
+  // Re-read so edits preserve other saved plans and their order.
   const previous = loadWorkouts();
+  if (planId !== undefined) {
+    const index = previous.findIndex(plan => plan.id === planId);
+    if (index < 0) throw new Error('Workout plan no longer exists');
+    previous[index] = { ...previous[index], name: name.trim(), exercises, icon };
+    writeWorkouts(JSON.stringify(previous));
+    return previous;
+  }
   let id = Date.now();
   while (previous.some((item) => item.id === String(id))) id++;
-  const next = [{ id: String(id), name: name.trim(), exercises }, ...previous];
+  const next = [{ id: String(id), name: name.trim(), exercises, icon }, ...previous];
   writeWorkouts(JSON.stringify(next));
   return next;
 }
